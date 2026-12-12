@@ -12,3 +12,6 @@ class HealthResponse(BaseModel):
     version: str = Field(
         description="Installed version of the backend package, or '0.0.0' if not installed"
     )
+    uptime_seconds: int = Field(
+        ge=0, description="Whole seconds since the app started (rounded down)"
+    )
