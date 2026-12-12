@@ -9,3 +9,6 @@ class HealthResponse(BaseModel):
     status: str = Field(description="'ok' when the service is running")
     app_name: str = Field(description="Name of the running application")
     environment: str = Field(description="Deployment environment, e.g. development")
+    version: str = Field(
+        description="Installed version of the backend package, or '0.0.0' if not installed"
+    )
