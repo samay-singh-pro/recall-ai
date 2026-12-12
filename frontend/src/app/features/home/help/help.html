@@ -1,0 +1,20 @@
+<div class="help">
+  <header class="help__intro">
+    <span class="help__intro-icon" aria-hidden="true"><i class="pi pi-question-circle"></i></span>
+    <h1 class="help__title">How Recall AI works</h1>
+    <p class="help__subtitle">Save anything, then find it again by asking in your own words.</p>
+  </header>
+
+  @for (topic of topics; track topic.heading) {
+    <section class="help__topic">
+      <h2 class="help__topic-title">
+        <i [class]="topic.icon" aria-hidden="true"></i> {{ topic.heading }}
+      </h2>
+      <ul class="help__tips">
+        @for (tip of topic.tips; track tip) {
+          <li>{{ tip }}</li>
+        }
+      </ul>
+    </section>
+  }
+</div>

@@ -17,6 +17,16 @@
 
   <div class="app-header__end">
     <p-button
+      icon="pi pi-question-circle"
+      severity="secondary"
+      [text]="true"
+      [rounded]="true"
+      ariaLabel="Help"
+      pTooltip="Help"
+      tooltipPosition="bottom"
+      (onClick)="openHelp.emit()"
+    />
+    <p-button
       [icon]="themeIcon()"
       severity="secondary"
       [text]="true"

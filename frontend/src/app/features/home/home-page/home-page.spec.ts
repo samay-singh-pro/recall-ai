@@ -112,6 +112,16 @@ describe('HomePage', () => {
     expect(compiled.querySelector('.search__suggestion')).not.toBeNull();
   });
 
+  it('opens the Help page from the header and keeps the sidebar', async () => {
+    compiled.querySelector<HTMLButtonElement>('button[aria-label="Help"]')!.click();
+    await harness.fixture.whenStable();
+
+    expect(currentUrl()).toBe('/home/help');
+    expect(compiled.querySelector('ra-help h1')?.textContent).toContain('How Recall AI works');
+    expect(compiled.querySelector('ra-new-memory')).toBeNull();
+    expect(compiled.querySelector('.home__sidebar')?.textContent).toContain('Interstellar');
+  });
+
   it('opens a memory from the sidebar on its own page', async () => {
     sidebarPanel().triggerEventHandler('openMemory', SAVED_MEMORY);
     await harness.fixture.whenStable();
