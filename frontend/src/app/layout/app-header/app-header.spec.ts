@@ -45,6 +45,15 @@ describe('AppHeader', () => {
     expect(logout).toHaveBeenCalledOnce();
   });
 
+  it('asks to open help when the help button is pressed', () => {
+    const openHelp = vi.fn();
+    fixture.componentInstance.openHelp.subscribe(openHelp);
+
+    compiled.querySelector<HTMLButtonElement>('button[aria-label="Help"]')?.click();
+
+    expect(openHelp).toHaveBeenCalledOnce();
+  });
+
   it('asks to open the memories panel when the menu button is pressed', () => {
     const menuToggle = vi.fn();
     fixture.componentInstance.menuToggle.subscribe(menuToggle);

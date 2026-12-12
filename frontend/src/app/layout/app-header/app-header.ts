@@ -17,7 +17,7 @@ const TOOLBAR_TOKENS = {
 };
 
 /**
- * Top bar: a centred slot for the screen's content (e.g. the search bar), theme button and user.
+ * Top bar: a centred slot for the screen's content (e.g. the search bar), help and theme buttons, user.
  * Screens put their content between the tags: `<ra-app-header>…</ra-app-header>`.
  */
 @Component({
@@ -32,6 +32,7 @@ export class AppHeader {
 
   readonly userName = input.required<string>();
   readonly menuToggle = output<void>();
+  readonly openHelp = output<void>();
   readonly logout = output<void>();
 
   protected readonly toolbarTokens = TOOLBAR_TOKENS;

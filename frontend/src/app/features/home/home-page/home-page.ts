@@ -17,11 +17,12 @@ import { Memory } from '../memory';
 import { MemoryLibrary } from '../memory-library';
 
 const SEARCH_URL = '/home/search';
+const HELP_URL = '/home/help';
 const LOGIN_URL = '/login';
 
 /**
  * The frame of the main screen: the memories sidebar and the header with global search.
- * Its pages (add box, search, memory detail) show in the middle.
+ * Its pages (add box, search, memory detail, help) show in the middle.
  */
 @Component({
   selector: 'ra-home-page',
@@ -81,6 +82,12 @@ export class HomePage {
   protected startNewMemory(): void {
     this.isPanelOpen.set(false);
     void this.router.navigateByUrl('/home');
+  }
+
+  /** Show the Help page. */
+  protected showHelp(): void {
+    this.isPanelOpen.set(false);
+    void this.router.navigateByUrl(HELP_URL);
   }
 
   /** Open a memory on its own page. */

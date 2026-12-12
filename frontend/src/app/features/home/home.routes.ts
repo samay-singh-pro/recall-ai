@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 
+import { Help } from './help/help';
 import { HomePage } from './home-page/home-page';
 import { MemoryDetail } from './memory-detail/memory-detail';
 import { MemorySearch } from './memory-search/memory-search';
@@ -14,6 +15,7 @@ export const HOME_ROUTES: Routes = [
       { path: '', component: NewMemory, title: 'Recall AI' },
       { path: 'search', component: MemorySearch, title: 'Search · Recall AI' },
       { path: 'memories/:memoryId', component: MemoryDetail, title: 'Memory · Recall AI' },
+      { path: 'help', component: Help, title: 'Help · Recall AI' },
     ],
   },
 ];
