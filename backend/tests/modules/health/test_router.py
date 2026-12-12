@@ -9,8 +9,8 @@ def test_health_reports_ok_with_app_details() -> None:
     response = client.get("/api/v1/health")
 
     assert response.status_code == 200
-    assert response.json() == {
-        "status": "ok",
-        "app_name": "Recall AI",
-        "environment": "development",
-    }
+    body = response.json()
+    assert body["status"] == "ok"
+    assert body["app_name"] == "Recall AI"
+    assert body["environment"] == "development"
+    assert set(body) == {"status", "app_name", "environment", "version"}
