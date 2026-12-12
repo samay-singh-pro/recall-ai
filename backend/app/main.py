@@ -1,5 +1,6 @@
 """FastAPI application factory. Only wiring lives here, no logic."""
 
+import time
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
@@ -26,6 +27,8 @@ def create_app() -> FastAPI:
 
     app = FastAPI(title=settings.app_name, lifespan=lifespan)
     app.state.session_factory = create_session_factory(engine)
+    # Start time for the health check's uptime; monotonic so it never goes backwards.
+    app.state.started_at = time.monotonic()
     register_error_handlers(app)
     app.include_router(health_router, prefix=settings.api_prefix)
     app.include_router(auth_router, prefix=settings.api_prefix)

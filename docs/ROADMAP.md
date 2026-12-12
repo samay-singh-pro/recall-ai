@@ -5,6 +5,7 @@ Status: [x] done, [ ] todo, [~] in progress
 - [x] **Phase 0** — Project context: CLAUDE.md, architecture, roadmap
 - [~] **Phase 1** — Backend skeleton: FastAPI app, config, SQLAlchemy + Alembic, auth (signup/login/JWT), LLM factories (LangChain), Dockerfile, health check, tests
   - [x] FastAPI app, config, health check
+  - [x] Health check reports `uptime_seconds` (whole seconds since the app started)
   - [x] Database foundation: SQLAlchemy (async), Alembic, shared table base
   - [x] Save a dump: `POST /memories` (form: text and/or files), `GET /memories` (paged list), `GET /memories/{id}`, `GET /memories/{id}/attachments/{id}/file` (download), `PATCH /memories/{id}` (rename), `DELETE /memories/{id}`. The response has its final shape; files are kept by a swappable storage layer (local folder now). Still empty until the AI parts exist: `summary`, `link_preview`, `source_memory`, spreadsheet `preview_rows`. Todo: Supabase storage adapter, connect Home to the real API
   - [x] Auth backend (`users` table with a display `name` + migrations, schemas, repository, Argon2 hashing, JWT access/refresh tokens, service, `POST /auth/signup` and `POST /auth/login` (both return tokens + user), `POST /auth/refresh`, `GET /auth/me` and the `get_current_user` guard)

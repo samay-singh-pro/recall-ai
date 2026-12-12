@@ -13,4 +13,6 @@ def test_health_reports_ok_with_app_details() -> None:
     assert body["status"] == "ok"
     assert body["app_name"] == "Recall AI"
     assert body["environment"] == "development"
-    assert set(body) == {"status", "app_name", "environment", "version"}
+    assert set(body) == {"status", "app_name", "environment", "version", "uptime_seconds"}
+    assert isinstance(body["uptime_seconds"], int)
+    assert body["uptime_seconds"] >= 0
