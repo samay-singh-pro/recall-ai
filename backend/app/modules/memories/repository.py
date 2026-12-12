@@ -7,6 +7,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.memories.models import Attachment, Memory, MemoryType
 
+# Largest signed 64-bit integer: SQLite and Postgres both reject a bigger OFFSET with an error.
+MAX_DB_INT = 2**63 - 1
+
 
 class MemoryRepository:
     """Reads and writes rows of the memories and attachments tables."""
@@ -46,7 +49,7 @@ class MemoryRepository:
             .where(Memory.user_id == user_id)
             .order_by(Memory.created_at.desc(), Memory.id)
             .limit(limit)
-            .offset(offset)
+            .offset(min(offset, MAX_DB_INT))
         )
         result = await self._session.execute(query)
         return list(result.scalars())
