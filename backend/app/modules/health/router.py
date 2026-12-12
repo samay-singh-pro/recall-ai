@@ -1,5 +1,6 @@
 """Health check route used by deployments and uptime monitors."""
 
+import time
 from importlib.metadata import PackageNotFoundError, version
 
 from fastapi import APIRouter
@@ -11,6 +12,14 @@ router = APIRouter(prefix="/health", tags=["health"])
 
 PACKAGE_NAME = "recall-ai-backend"
 FALLBACK_VERSION = "0.0.0"
+
+# A monotonic clock is unaffected by system clock changes, so uptime never goes backwards.
+_STARTED_AT = time.monotonic()
+
+
+def _get_uptime_seconds() -> int:
+    """Whole seconds since this module was imported (the app process started)."""
+    return int(time.monotonic() - _STARTED_AT)
 
 
 def _get_version() -> str:
@@ -30,4 +39,5 @@ def check_health() -> HealthResponse:
         app_name=settings.app_name,
         environment=settings.environment,
         version=_get_version(),
+        uptime_seconds=_get_uptime_seconds(),
     )
