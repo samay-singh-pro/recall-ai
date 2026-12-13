@@ -191,15 +191,15 @@ class MemoryService:
 
         checked_files = []
         for file in files:
-            content_type = (file.content_type or "").split(";")[0].strip().lower()
-            kind = detect_file_kind(content_type)
+            declared_type = (file.content_type or "").split(";")[0].strip().lower()
             # Read one byte more than allowed: that is enough to know the file is too big,
             # without loading a huge upload into memory.
             data = await file.read(self._max_file_bytes + 1)
             if len(data) > self._max_file_bytes:
                 raise FileTooLargeError
-            file_name = PurePath(file.filename or "file").name[:FILE_NAME_MAX_LENGTH]
-            checked_files.append(_CheckedFile(kind, file_name or "file", content_type, data))
+            file_name = PurePath(file.filename or "file").name[:FILE_NAME_MAX_LENGTH] or "file"
+            kind, content_type = resolve_file_type(declared_type, file_name, data)
+            checked_files.append(_CheckedFile(kind, file_name, content_type, data))
         return checked_files
 
     def _new_attachment(
@@ -237,6 +237,54 @@ def detect_file_kind(content_type: str) -> AttachmentKind:
     if content_type in EXCEL_CONTENT_TYPES:
         return AttachmentKind.EXCEL
     raise UnsupportedFileTypeError
+
+
+XLSX_CONTENT_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+XLS_CONTENT_TYPE = "application/vnd.ms-excel"
+
+# Browsers and operating systems often label files wrongly or not at all. When the declared type
+# is not recognised, the file name's extension and the file's first bytes decide instead.
+# Each extension maps to its normalised type and the signatures its bytes must start with
+# (None = no signature exists, so the bytes must look like text).
+_EXTENSION_RULES: dict[str, tuple[str, tuple[bytes, ...] | None]] = {
+    ".png": ("image/png", (b"\x89PNG\r\n\x1a\n",)),
+    ".jpg": ("image/jpeg", (b"\xff\xd8\xff",)),
+    ".jpeg": ("image/jpeg", (b"\xff\xd8\xff",)),
+    ".gif": ("image/gif", (b"GIF87a", b"GIF89a")),
+    ".webp": ("image/webp", (b"RIFF",)),
+    ".pdf": (PDF_CONTENT_TYPE, (b"%PDF-",)),
+    ".xlsx": (XLSX_CONTENT_TYPE, (b"PK\x03\x04",)),
+    ".xls": (XLS_CONTENT_TYPE, (b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1",)),
+    ".csv": ("text/csv", None),
+}
+
+
+def resolve_file_type(
+    declared_type: str, file_name: str, data: bytes
+) -> tuple[AttachmentKind, str]:
+    """Return the kind and normalised type of a file. Raises UnsupportedFileTypeError.
+
+    A recognised declared type is honoured as is; otherwise extension plus content decide.
+    """
+    try:
+        return detect_file_kind(declared_type), declared_type
+    except UnsupportedFileTypeError:
+        pass
+    rule = _EXTENSION_RULES.get(PurePath(file_name).suffix.lower())
+    if rule is None:
+        raise UnsupportedFileTypeError
+    content_type, signatures = rule
+    if signatures is None:
+        looks_like_text = b"\x00" not in data
+    else:
+        looks_like_text = True
+        if not data.startswith(signatures):
+            raise UnsupportedFileTypeError
+        if content_type == "image/webp" and data[8:12] != b"WEBP":
+            raise UnsupportedFileTypeError
+    if not looks_like_text:
+        raise UnsupportedFileTypeError
+    return detect_file_kind(content_type), content_type
 
 
 def make_title(text: str) -> str:

@@ -1,3 +1,4 @@
+import { DecimalPipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -20,9 +21,14 @@ import { MemoryDraft } from '../../memory-draft';
 export const MAX_FILES = 5;
 export const MAX_FILE_SIZE_MB = 10;
 const BYTES_PER_MB = 1024 * 1024;
+export const MAX_TEXT_LENGTH = 10_000;
 const SPREADSHEET_EXTENSIONS = ['.xlsx', '.xls', '.csv'];
+// The same image formats the backend accepts (it refuses HEIC and SVG).
+const IMAGE_CONTENT_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'];
+const IMAGE_EXTENSIONS = ['.png', '.jpg', '.jpeg', '.gif', '.webp'];
+const HEIC_EXTENSIONS = ['.heic', '.heif'];
 /** Value for the file picker's `accept` attribute: images, PDF and spreadsheets. */
-const ACCEPTED_FILE_TYPES = ['image/*', '.pdf', ...SPREADSHEET_EXTENSIONS].join(',');
+const ACCEPTED_FILE_TYPES = [...IMAGE_EXTENSIONS, '.pdf', ...SPREADSHEET_EXTENSIONS].join(',');
 
 /** A starter shown under the box: fills in example text, or opens the file picker when it has none. */
 interface Suggestion {
@@ -43,7 +49,7 @@ const SUGGESTIONS: Suggestion[] = [
  */
 @Component({
   selector: 'ra-memory-input',
-  imports: [FormsModule, Button, Chip, Message, Textarea, Tooltip],
+  imports: [DecimalPipe, FormsModule, Button, Chip, Message, Textarea, Tooltip],
   templateUrl: './memory-input.html',
   styleUrl: './memory-input.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -59,8 +65,14 @@ export class MemoryInput {
   protected readonly files = signal<File[]>([]);
   protected readonly errorMessage = signal('');
   protected readonly isDraggingOver = signal(false);
+  protected readonly maxTextLength = MAX_TEXT_LENGTH;
+  protected readonly textLength = computed(() => this.text().length);
+  protected readonly isTextTooLong = computed(() => this.textLength() > MAX_TEXT_LENGTH);
   protected readonly canRemember = computed(
-    () => !this.isSaving() && (this.text().trim().length > 0 || this.files().length > 0),
+    () =>
+      !this.isSaving() &&
+      !this.isTextTooLong() &&
+      (this.text().trim().length > 0 || this.files().length > 0),
   );
 
   /** Empty the box after a successful save. */
@@ -144,19 +156,36 @@ export class MemoryInput {
   private findProblem(file: File, filesAlreadyAttached: number): string | null {
     if (filesAlreadyAttached >= MAX_FILES)
       return `You can attach up to ${MAX_FILES} files at once.`;
-    if (!this.isSupported(file)) return `"${file.name}" isn't supported. Use images, PDF or Excel.`;
+    if (this.isHeic(file)) {
+      return `"${file.name}" is in HEIC format, which can't be saved. Choose a JPEG or PNG instead.`;
+    }
+    if (!this.isSupported(file)) {
+      return `"${file.name}" isn't supported. Use a PNG, JPEG, GIF or WebP image, a PDF, or an Excel or CSV file.`;
+    }
     if (file.size > MAX_FILE_SIZE_MB * BYTES_PER_MB) {
       return `"${file.name}" is bigger than ${MAX_FILE_SIZE_MB} MB.`;
     }
     return null;
   }
 
+  private isHeic(file: File): boolean {
+    const name = file.name.toLowerCase();
+    return (
+      HEIC_EXTENSIONS.some((extension) => name.endsWith(extension)) ||
+      file.type === 'image/heic' ||
+      file.type === 'image/heif'
+    );
+  }
+
+  // The browser's label can be empty or wrong, so the file name decides as well.
   private isSupported(file: File): boolean {
     const name = file.name.toLowerCase();
     return (
-      file.type.startsWith('image/') ||
+      IMAGE_CONTENT_TYPES.includes(file.type) ||
       file.type === 'application/pdf' ||
-      SPREADSHEET_EXTENSIONS.some((extension) => name.endsWith(extension))
+      [...IMAGE_EXTENSIONS, '.pdf', ...SPREADSHEET_EXTENSIONS].some((extension) =>
+        name.endsWith(extension),
+      )
     );
   }
 }
