@@ -20,9 +20,18 @@ import { MemoryDraft } from '../../memory-draft';
 export const MAX_FILES = 5;
 export const MAX_FILE_SIZE_MB = 10;
 const BYTES_PER_MB = 1024 * 1024;
+/** Same limit as the server's; a longer note is refused there. */
+export const MAX_TEXT_LENGTH = 10_000;
 const SPREADSHEET_EXTENSIONS = ['.xlsx', '.xls', '.csv'];
+// Phones often send photos with an empty type, so these are also recognised by extension.
+const PHOTO_EXTENSIONS = ['.heic', '.heif'];
 /** Value for the file picker's `accept` attribute: images, PDF and spreadsheets. */
-const ACCEPTED_FILE_TYPES = ['image/*', '.pdf', ...SPREADSHEET_EXTENSIONS].join(',');
+const ACCEPTED_FILE_TYPES = [
+  'image/*',
+  ...PHOTO_EXTENSIONS,
+  '.pdf',
+  ...SPREADSHEET_EXTENSIONS,
+].join(',');
 
 /** A starter shown under the box: fills in example text, or opens the file picker when it has none. */
 interface Suggestion {
@@ -59,8 +68,17 @@ export class MemoryInput {
   protected readonly files = signal<File[]>([]);
   protected readonly errorMessage = signal('');
   protected readonly isDraggingOver = signal(false);
+  protected readonly textTooLongMessage = computed(() => {
+    const over = this.text().length - MAX_TEXT_LENGTH;
+    if (over <= 0) return '';
+    const format = (count: number): string => count.toLocaleString('en-US');
+    return `${format(this.text().length)} / ${format(MAX_TEXT_LENGTH)}. Shorten the note by ${format(over)} characters to save it.`;
+  });
   protected readonly canRemember = computed(
-    () => !this.isSaving() && (this.text().trim().length > 0 || this.files().length > 0),
+    () =>
+      !this.isSaving() &&
+      this.textTooLongMessage() === '' &&
+      (this.text().trim().length > 0 || this.files().length > 0),
   );
 
   /** Empty the box after a successful save. */
@@ -156,7 +174,7 @@ export class MemoryInput {
     return (
       file.type.startsWith('image/') ||
       file.type === 'application/pdf' ||
-      SPREADSHEET_EXTENSIONS.some((extension) => name.endsWith(extension))
+      [...PHOTO_EXTENSIONS, ...SPREADSHEET_EXTENSIONS].some((extension) => name.endsWith(extension))
     );
   }
 }

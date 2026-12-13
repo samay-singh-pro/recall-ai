@@ -15,6 +15,7 @@ import { MemoryInput } from '../components/memory-input/memory-input';
 import { MemoriesApi } from '../memories-api';
 import { MemoryDraft } from '../memory-draft';
 import { MemoryLibrary } from '../memory-library';
+import { saveErrorMessage } from './save-error-message';
 
 const NOON_HOUR = 12;
 const EVENING_HOUR = 18;
@@ -53,12 +54,10 @@ export class NewMemory {
           this.messageService.add({ severity: 'success', summary: 'Saved to your memories' });
           this.library.reload();
         },
-        error: () => {
+        // The box is not cleared here, so the user keeps their text and files.
+        error: (error: unknown) => {
           this.isSaving.set(false);
-          this.messageService.add({
-            severity: 'error',
-            summary: "Couldn't save. Please try again.",
-          });
+          this.messageService.add({ severity: 'error', summary: saveErrorMessage(error) });
         },
       });
   }
