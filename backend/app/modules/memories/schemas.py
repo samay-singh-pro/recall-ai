@@ -4,7 +4,7 @@ import uuid
 from datetime import datetime
 from typing import Annotated
 
-from pydantic import BaseModel, Field, StringConstraints
+from pydantic import BaseModel, Field, StringConstraints, model_validator
 
 from app.modules.memories.models import TITLE_MAX_LENGTH, AttachmentKind, MemoryType
 
@@ -19,7 +19,17 @@ Title = Annotated[
 class MemoryUpdate(BaseModel):
     """What the browser sends to change a saved memory."""
 
-    title: Title = Field(description="The new title")
+    title: Title | None = Field(default=None, description="The new title; left as is if omitted")
+    is_pinned: bool | None = Field(
+        default=None, description="Pin (true) or unpin (false); left as is if omitted"
+    )
+
+    @model_validator(mode="after")
+    def at_least_one_change(self) -> "MemoryUpdate":
+        """Refuse a body that changes nothing."""
+        if self.title is None and self.is_pinned is None:
+            raise ValueError("Send a title, is_pinned, or both.")
+        return self
 
 
 class AttachmentResponse(BaseModel):
@@ -55,6 +65,7 @@ class MemoryResponse(BaseModel):
     id: uuid.UUID
     type: MemoryType
     title: str
+    is_pinned: bool = Field(description="Whether the memory is pinned to the top of the list")
     raw_text: str | None = Field(description="The typed text; null when only files were saved")
     attachments: list[AttachmentResponse]
     summary: str | None = Field(description="A 1-3 line AI summary; null when there is none")
@@ -70,7 +81,9 @@ class MemoryResponse(BaseModel):
 class MemoryListResponse(BaseModel):
     """One page of the user's memories, plus how many they have in total."""
 
-    items: list[MemoryResponse] = Field(description="This page's memories, newest first")
-    total: int = Field(description="How many memories the user has in all")
+    items: list[MemoryResponse] = Field(
+        description="This page's memories: pinned first, then the rest, each group newest first"
+    )
+    total: int = Field(description="How many memories match the filters, over all pages")
     limit: int = Field(description="The page size that was asked for")
     offset: int = Field(description="How many memories were skipped")

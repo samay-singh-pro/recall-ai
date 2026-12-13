@@ -9,6 +9,7 @@ from fastapi import APIRouter, Depends, File, Form, Query, Response, UploadFile
 from app.modules.auth.dependencies import get_current_user
 from app.modules.auth.models import User
 from app.modules.memories.dependencies import get_memory_service
+from app.modules.memories.models import MemoryType
 from app.modules.memories.schemas import (
     CONTENT_MAX_LENGTH,
     MemoryListResponse,
@@ -58,9 +59,16 @@ async def list_memories(
         DEFAULT_PAGE_SIZE
     ),
     offset: Annotated[int, Query(ge=0, description="How many memories to skip")] = 0,
+    type: Annotated[  # noqa: A002  (the query parameter is called "type")
+        list[MemoryType] | None,
+        Query(description="Only these types; repeat it to allow several (?type=pdf&type=image)"),
+    ] = None,
+    pinned: Annotated[
+        bool | None, Query(description="true: only pinned memories; false: only unpinned")
+    ] = None,
 ) -> MemoryListResponse:
-    """Return the logged-in user's memories, newest first, one page at a time."""
-    return await service.list_memories(user.id, limit, offset)
+    """Return the logged-in user's memories, pinned first then newest first, one page at a time."""
+    return await service.list_memories(user.id, limit, offset, type, pinned)
 
 
 @router.get(
@@ -106,7 +114,7 @@ async def download_attachment_file(
 
 @router.patch(
     "/{memory_id}",
-    summary="Rename a memory",
+    summary="Rename and/or pin a memory",
     status_code=200,
     response_model=MemoryResponse,
 )
@@ -116,8 +124,10 @@ async def update_memory(
     user: Annotated[User, Depends(get_current_user)],
     service: Annotated[MemoryService, Depends(get_memory_service)],
 ) -> MemoryResponse:
-    """Change the title of one of the logged-in user's memories."""
-    return await service.rename_memory(user.id, memory_id, memory_update.title)
+    """Change the title, the pin, or both, of one of the logged-in user's memories."""
+    return await service.update_memory(
+        user.id, memory_id, memory_update.title, memory_update.is_pinned
+    )
 
 
 @router.delete(
