@@ -3,12 +3,14 @@
 import enum
 import uuid
 
-from sqlalchemy import JSON, Enum, ForeignKey, Integer, String, Text
+from sqlalchemy import JSON, Boolean, Enum, ForeignKey, Integer, String, Text, false
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
 
 TITLE_MAX_LENGTH = 200
+# How many memories one user can keep pinned at the same time.
+MAX_PINNED_MEMORIES = 10
 FILE_NAME_MAX_LENGTH = 255
 
 
@@ -74,6 +76,8 @@ class Memory(Base):
     title: Mapped[str] = mapped_column(String(TITLE_MAX_LENGTH))
     # What the user typed. Text (not String) because it can be long; empty if only files are saved.
     raw_text: Mapped[str | None] = mapped_column(Text)
+    # Pinned memories are listed first. The server default makes old rows start unpinned.
+    is_pinned: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     # The columns below stay empty until the AI parts exist: summary, link reading, saved answers.
     summary: Mapped[str | None] = mapped_column(Text)
     link_title: Mapped[str | None] = mapped_column(Text)

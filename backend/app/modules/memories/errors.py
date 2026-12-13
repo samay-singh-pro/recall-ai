@@ -1,6 +1,7 @@
 """Domain errors for the memories module."""
 
 from app.core.errors import DomainError
+from app.modules.memories.models import MAX_PINNED_MEMORIES
 
 
 class MemoryNotFoundError(DomainError):
@@ -18,6 +19,15 @@ class AttachmentNotFoundError(DomainError):
     status_code = 404
     code = "attachment_not_found"
     message = "This file was not found."
+
+
+class PinLimitReachedError(DomainError):
+    """Raised when a user tries to pin more memories than the limit allows."""
+
+    # 409: the request is fine, but it conflicts with what is already pinned.
+    status_code = 409
+    code = "pin_limit_reached"
+    message = f"You can pin at most {MAX_PINNED_MEMORIES} memories. Unpin one to pin another."
 
 
 class EmptyMemoryError(DomainError):
