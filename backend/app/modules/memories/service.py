@@ -33,6 +33,8 @@ from app.modules.memories.schemas import (
 )
 
 AUTO_TITLE_MAX_LENGTH = 60
+# Largest signed 64-bit integer: the biggest OFFSET the database accepts.
+MAX_DB_OFFSET = 2**63 - 1
 # The whole text is one web address (no spaces), or one Google Maps address.
 URL_PATTERN = re.compile(r"^https?://\S+$", re.IGNORECASE)
 MAP_URL_PATTERN = re.compile(r"^https?://(maps\.app\.goo\.gl|(www\.)?google\.[a-z.]+/maps)", re.I)
@@ -135,7 +137,11 @@ class MemoryService:
         self, user_id: uuid.UUID, limit: int, offset: int
     ) -> MemoryListResponse:
         """Return one page of this user's memories, newest first, with their total count."""
-        memories = await self._memory_repository.list_memories(user_id, limit, offset)
+        # The database cannot take a number above its 64-bit maximum; skipping that many rows
+        # is empty anyway, so the query gets the capped value and the reply keeps the real one.
+        memories = await self._memory_repository.list_memories(
+            user_id, limit, min(offset, MAX_DB_OFFSET)
+        )
         total = await self._memory_repository.count_memories(user_id)
         return MemoryListResponse(
             items=[build_memory_response(memory, self._api_prefix) for memory in memories],

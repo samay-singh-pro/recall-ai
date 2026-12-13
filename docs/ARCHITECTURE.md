@@ -84,6 +84,7 @@ Answers must cite the memory they came from.
 Email+password (argon2/bcrypt), short-lived JWT access token + refresh token. Angular uses an HTTP interceptor and route guards.
 
 ## Decisions
+- 2026-12-13: A huge `offset` on `GET /memories` (above the database's 64-bit integer range) used to crash with a plain 500. The service now caps the number it gives the query at 2**63-1 (`MAX_DB_OFFSET`), so the caller gets a normal empty page with the requested offset echoed. Chosen over a 4xx so old bookmarked links keep working.
 - 2026-10-31: Python/FastAPI backend; Angular + PrimeNG frontend.
 - 2026-10-31: Gemini/Groq free tiers; model chosen by env.
 - 2026-10-31: LangChain + LangGraph for all agentic/LLM plumbing (replaces earlier LiteLLM and custom VectorStore interface idea).
