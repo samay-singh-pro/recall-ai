@@ -1,5 +1,6 @@
-# Checks every pull request and every push to main: the backend's format, lint, types and tests,
-# and the frontend's format, build and tests. Each step is the same command run locally in that folder.
+# Checks every pull request and every push to main: the backend's format, lint, types, tests and
+# migration checks (one head, no drift from the models, newest migration reversible; all on a
+# throwaway SQLite file), and the frontend's format, build and tests. Each step is the same command run locally in that folder.
 name: CI
 
 on:
@@ -33,6 +34,9 @@ jobs:
       - run: ruff check .
       - run: mypy app tests
       - run: pytest -q
+      - run: python -m app.db.check_migrations heads
+      - run: python -m app.db.check_migrations drift
+      - run: python -m app.db.check_migrations roundtrip
 
   frontend:
     runs-on: ubuntu-latest
