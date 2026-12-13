@@ -13,18 +13,20 @@ from app.modules.memories.errors import (
     EmptyMemoryError,
     FileTooLargeError,
     MemoryNotFoundError,
+    PinLimitReachedError,
     TooManyFilesError,
     UnsupportedFileTypeError,
 )
 from app.modules.memories.models import (
     FILE_NAME_MAX_LENGTH,
+    PIN_LIMIT,
     TITLE_MAX_LENGTH,
     Attachment,
     AttachmentKind,
     Memory,
     MemoryType,
 )
-from app.modules.memories.repository import MemoryRepository
+from app.modules.memories.repository import MemoryRepository, PinLimitExceededError
 from app.modules.memories.schemas import (
     AttachmentResponse,
     LinkPreviewResponse,
@@ -132,11 +134,18 @@ class MemoryService:
         return build_memory_response(memory, self._api_prefix)
 
     async def list_memories(
-        self, user_id: uuid.UUID, limit: int, offset: int
+        self,
+        user_id: uuid.UUID,
+        limit: int,
+        offset: int,
+        memory_types: Sequence[MemoryType] | None = None,
+        pinned: bool | None = None,
     ) -> MemoryListResponse:
-        """Return one page of this user's memories, newest first, with their total count."""
-        memories = await self._memory_repository.list_memories(user_id, limit, offset)
-        total = await self._memory_repository.count_memories(user_id)
+        """Return one page of this user's memories, pinned first, with the filtered total."""
+        memories = await self._memory_repository.list_memories(
+            user_id, limit, offset, memory_types, pinned
+        )
+        total = await self._memory_repository.count_memories(user_id, memory_types, pinned)
         return MemoryListResponse(
             items=[build_memory_response(memory, self._api_prefix) for memory in memories],
             total=total,
@@ -167,11 +176,24 @@ class MemoryService:
             raise AttachmentNotFoundError from error
         return FileContent(attachment.file_name, attachment.content_type, data)
 
-    async def rename_memory(
-        self, user_id: uuid.UUID, memory_id: uuid.UUID, title: str
+    async def update_memory(
+        self,
+        user_id: uuid.UUID,
+        memory_id: uuid.UUID,
+        title: str | None,
+        is_pinned: bool | None,
     ) -> MemoryResponse:
-        """Change the title of one of this user's memories. Raises MemoryNotFoundError."""
-        memory = await self._memory_repository.update_memory_title(user_id, memory_id, title)
+        """Rename and/or pin or unpin one of this user's memories.
+
+        Raises MemoryNotFoundError, or PinLimitReachedError when it would be the 11th pin.
+        Pinning a memory that is already pinned is fine and uses no extra pin.
+        """
+        try:
+            memory = await self._memory_repository.update_memory(
+                user_id, memory_id, title, is_pinned, PIN_LIMIT
+            )
+        except PinLimitExceededError as error:
+            raise PinLimitReachedError from error
         if memory is None:
             raise MemoryNotFoundError
         return build_memory_response(memory, self._api_prefix)
@@ -274,6 +296,7 @@ def build_memory_response(memory: Memory, api_prefix: str) -> MemoryResponse:
         id=memory.id,
         type=memory.type,
         title=memory.title,
+        is_pinned=memory.is_pinned,
         raw_text=memory.raw_text,
         attachments=attachments,
         summary=memory.summary,
