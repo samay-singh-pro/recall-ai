@@ -17,6 +17,7 @@ MEMORY_FIELDS = {
     "id",
     "type",
     "title",
+    "is_pinned",
     "raw_text",
     "attachments",
     "summary",

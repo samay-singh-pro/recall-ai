@@ -3,12 +3,14 @@
 import enum
 import uuid
 
-from sqlalchemy import JSON, Enum, ForeignKey, Integer, String, Text
+from sqlalchemy import JSON, Boolean, Enum, ForeignKey, Integer, String, Text, false
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
 
 TITLE_MAX_LENGTH = 200
+# How many memories one user may keep pinned at the same time.
+PIN_LIMIT = 10
 FILE_NAME_MAX_LENGTH = 255
 
 
@@ -82,6 +84,8 @@ class Memory(Base):
     source_url: Mapped[str | None] = mapped_column(Text)
     # For a saved answer: the memory it was asked about.
     source_memory_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("memories.id"))
+    # Pinned memories lead the list. The server default keeps older memories unpinned.
+    is_pinned: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     # "selectin" loads the files together with the memory (async code cannot load them later).
     # Deleting the memory deletes its attachment rows.
     attachments: Mapped[list[Attachment]] = relationship(

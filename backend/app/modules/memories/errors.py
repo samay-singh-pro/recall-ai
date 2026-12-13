@@ -12,6 +12,15 @@ class MemoryNotFoundError(DomainError):
     message = "This memory was not found."
 
 
+class PinLimitReachedError(DomainError):
+    """Raised when a user tries to pin more memories than the limit allows."""
+
+    # 409: the request is fine, but it clashes with the current state (the pins already used).
+    status_code = 409
+    code = "pin_limit_reached"
+    message = "You can pin at most 10 memories. Unpin one first."
+
+
 class AttachmentNotFoundError(DomainError):
     """Raised when the file does not exist or belongs to someone else's memory."""
 
