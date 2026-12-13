@@ -76,6 +76,18 @@
   }
 </div>
 
+@if (textTooLongMessage()) {
+  <p-message
+    severity="error"
+    size="small"
+    variant="simple"
+    class="memory-input__error"
+    role="alert"
+  >
+    {{ textTooLongMessage() }}
+  </p-message>
+}
+
 @if (errorMessage()) {
   <p-message severity="error" size="small" variant="simple" class="memory-input__error">
     {{ errorMessage() }}

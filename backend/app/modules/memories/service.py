@@ -38,12 +38,30 @@ URL_PATTERN = re.compile(r"^https?://\S+$", re.IGNORECASE)
 MAP_URL_PATTERN = re.compile(r"^https?://(maps\.app\.goo\.gl|(www\.)?google\.[a-z.]+/maps)", re.I)
 
 # Only these file types are accepted. SVG is left out on purpose: it can carry scripts.
-IMAGE_CONTENT_TYPES = {"image/png", "image/jpeg", "image/gif", "image/webp"}
+IMAGE_CONTENT_TYPES = {
+    "image/png",
+    "image/jpeg",
+    "image/gif",
+    "image/webp",
+    "image/heic",
+    "image/heif",
+}
 PDF_CONTENT_TYPE = "application/pdf"
-EXCEL_CONTENT_TYPES = {
-    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-    "application/vnd.ms-excel",
-    "text/csv",
+XLSX_CONTENT_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+EXCEL_CONTENT_TYPES = {XLSX_CONTENT_TYPE, "application/vnd.ms-excel", "text/csv"}
+# Used when the browser's label is missing or wrong: the extension gives the type to store.
+EXTENSION_CONTENT_TYPES = {
+    ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".gif": "image/gif",
+    ".webp": "image/webp",
+    ".heic": "image/heic",
+    ".heif": "image/heif",
+    ".pdf": PDF_CONTENT_TYPE,
+    ".xlsx": XLSX_CONTENT_TYPE,
+    ".xls": "application/vnd.ms-excel",
+    ".csv": "text/csv",
 }
 
 
@@ -192,7 +210,7 @@ class MemoryService:
         checked_files = []
         for file in files:
             content_type = (file.content_type or "").split(";")[0].strip().lower()
-            kind = detect_file_kind(content_type)
+            kind, content_type = resolve_file_type(content_type, file.filename)
             # Read one byte more than allowed: that is enough to know the file is too big,
             # without loading a huge upload into memory.
             data = await file.read(self._max_file_bytes + 1)
@@ -237,6 +255,24 @@ def detect_file_kind(content_type: str) -> AttachmentKind:
     if content_type in EXCEL_CONTENT_TYPES:
         return AttachmentKind.EXCEL
     raise UnsupportedFileTypeError
+
+
+def resolve_file_type(content_type: str, file_name: str | None) -> tuple[AttachmentKind, str]:
+    """Say what kind of file this is and which content type to store for it.
+
+    The browser's label is used when we know it. When it is empty, generic or one we do not
+    know (e.g. application/csv from Linux browsers), the file extension decides instead, and
+    the canonical type for that extension is stored. Raises UnsupportedFileTypeError otherwise.
+    """
+    try:
+        return detect_file_kind(content_type), content_type
+    except UnsupportedFileTypeError:
+        pass
+    extension = PurePath(file_name or "").suffix.lower()
+    canonical = EXTENSION_CONTENT_TYPES.get(extension)
+    if canonical is None:
+        raise UnsupportedFileTypeError
+    return detect_file_kind(canonical), canonical
 
 
 def make_title(text: str) -> str:
