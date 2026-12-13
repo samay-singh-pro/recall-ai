@@ -76,6 +76,18 @@
   }
 </div>
 
+@if (isTextTooLong()) {
+  <p-message
+    severity="error"
+    size="small"
+    variant="simple"
+    class="memory-input__error memory-input__counter"
+  >
+    {{ textLength() | number }} / {{ maxTextLength | number }} characters. This is too long to save:
+    please shorten it or split it into two notes.
+  </p-message>
+}
+
 @if (errorMessage()) {
   <p-message severity="error" size="small" variant="simple" class="memory-input__error">
     {{ errorMessage() }}
