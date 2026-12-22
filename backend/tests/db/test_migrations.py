@@ -5,8 +5,6 @@ Each check runs the real Alembic migrations on the throwaway SQLite file from th
 """
 
 import importlib
-import importlib.util
-import pkgutil
 import shutil
 from pathlib import Path
 from typing import Any
@@ -36,9 +34,11 @@ def alembic_config(script_location: Path = SCRIPT_LOCATION) -> Config:
 
 def import_all_models() -> None:
     """Import every `app.modules.*.models`, so a new model is compared even if env.py forgot it."""
-    for module in pkgutil.iter_modules(app.modules.__path__):
-        if importlib.util.find_spec(f"app.modules.{module.name}.models") is not None:
-            importlib.import_module(f"app.modules.{module.name}.models")
+    # Folders, not pkgutil: pkgutil cannot see a module folder without `__init__.py` (memories).
+    for modules_dir in app.modules.__path__:
+        for folder in sorted(Path(modules_dir).iterdir()):
+            if (folder / "models.py").is_file():
+                importlib.import_module(f"app.modules.{folder.name}.models")
 
 
 def sync_database_url(tmp_path: Path) -> str:
