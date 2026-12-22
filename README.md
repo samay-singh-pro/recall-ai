@@ -20,6 +20,14 @@ cp ../.env.example ../.env                   # then fill in the keys (one .env a
 .venv/bin/ruff check . && .venv/bin/mypy app # lint and types
 ```
 
+Migration checks (CI runs them too; each uses a throwaway SQLite file, never your database):
+```
+cd backend
+.venv/bin/pytest -q tests/db/test_migrations.py -k match_models    # migrations build exactly what the models describe
+.venv/bin/pytest -q tests/db/test_migrations.py -k single_head     # history has one head, no branches
+.venv/bin/pytest -q tests/db/test_migrations.py -k undo_and_redo   # newest migration downgrades and upgrades again
+```
+
 Frontend (Node 22, see `.nvmrc`):
 ```
 cd frontend
