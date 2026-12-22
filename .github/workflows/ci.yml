@@ -33,6 +33,10 @@ jobs:
       - run: ruff check .
       - run: mypy app tests
       - run: pytest -q
+      # the migration checks again, one step each, so a failure names what broke
+      - run: pytest -q tests/db/test_migrations.py -k match_models
+      - run: pytest -q tests/db/test_migrations.py -k single_head
+      - run: pytest -q tests/db/test_migrations.py -k undo_and_redo
 
   frontend:
     runs-on: ubuntu-latest
