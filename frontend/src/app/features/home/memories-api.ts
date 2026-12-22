@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable, delay, map, of, switchMap, tap, throwError, timer } from 'rxjs';
+import { Observable, delay, of, switchMap, tap, throwError, timer } from 'rxjs';
 
 import { API_BASE_URL } from '../../core/config/api-config';
 import { Memory } from './memory';
@@ -11,8 +11,8 @@ import { MemoryUpdate } from './memory-update';
 import { SearchAnswer, SearchResult } from './search-result';
 
 const MEMORIES_URL = `${API_BASE_URL}/memories`;
-// The backend allows at most 100 per page; paging in the UI comes later.
-const LIST_LIMIT = 100;
+// The backend allows at most 100 per page; the sidebar's "Show more" asks for the next one.
+export const LIST_LIMIT = 100;
 
 // Pretend network delays so loading states are visible before the backend exists.
 const FAKE_LATENCY_MS = 200;
@@ -102,12 +102,26 @@ export class MemoriesApi {
       .pipe(tap(() => (this.memories = this.memories.filter((memory) => memory.id !== memoryId))));
   }
 
-  /** List memories newest first (the first 100 for now). */
-  listMemories(): Observable<Memory[]> {
-    return this.http.get<MemoryListResponse>(MEMORIES_URL, { params: { limit: LIST_LIMIT } }).pipe(
-      map((page) => page.items),
-      tap((memories) => (this.memories = memories)),
-    );
+  /**
+   * One page of memories, newest first, with the total the user has. The first page (offset 0)
+   * replaces the loaded copy; later pages are added to it, skipping any memory already there.
+   */
+  listMemories(offset = 0): Observable<MemoryListResponse> {
+    return this.http
+      .get<MemoryListResponse>(MEMORIES_URL, { params: { limit: LIST_LIMIT, offset } })
+      .pipe(
+        tap((page) => {
+          if (offset === 0) {
+            this.memories = page.items;
+            return;
+          }
+          const knownIds = new Set(this.memories.map((memory) => memory.id));
+          this.memories = [
+            ...this.memories,
+            ...page.items.filter((memory) => !knownIds.has(memory.id)),
+          ];
+        }),
+      );
   }
 
   /** Get one memory; fails with a 404 when it doesn't exist or isn't the user's. */

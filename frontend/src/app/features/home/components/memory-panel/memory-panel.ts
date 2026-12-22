@@ -2,8 +2,12 @@ import { formatDate } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
+  Injector,
   LOCALE_ID,
+  afterNextRender,
   computed,
+  effect,
   inject,
   input,
   output,
@@ -51,8 +55,34 @@ export class MemoryPanel {
   readonly memories = input.required<Memory[]>();
   readonly isLoading = input(false);
   readonly hasError = input(false);
+  /** How many memories the user has in all, loaded or not. */
+  readonly total = input(0);
+  readonly hasMore = input(false);
+  readonly isLoadingMore = input(false);
+  readonly hasLoadMoreError = input(false);
   readonly openMemory = output<Memory>();
   readonly deleteMemory = output<Memory>();
+  readonly loadMore = output<void>();
+  /** Try the first load again, after it failed. */
+  readonly retry = output<void>();
+
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
+  // Rows shown when "Show more" was pressed; set only while waiting for the new rows.
+  private rowsBeforeLoadMore: number | null = null;
+
+  constructor() {
+    // The pressed button turns disabled while loading and may then vanish, so focus would be
+    // lost: when new rows arrive, move it to the first one (or to the footer as a fallback).
+    effect(() => {
+      const rows = this.memories();
+      const before = this.rowsBeforeLoadMore;
+      if (before === null || rows.length <= before) return;
+      this.rowsBeforeLoadMore = null;
+      const firstNewId = rows[before].id;
+      afterNextRender(() => this.focusRow(firstNewId), { injector: this.injector });
+    });
+  }
 
   protected readonly skeletonRows = SKELETON_ROWS;
   protected readonly menuTokens = MENU_TOKENS;
@@ -77,6 +107,20 @@ export class MemoryPanel {
       })),
     })),
   );
+
+  /** Ask for the next page; also used by "Try again", which asks for the same page again. */
+  protected requestMore(): void {
+    this.rowsBeforeLoadMore = this.memories().length;
+    this.loadMore.emit();
+  }
+
+  private focusRow(memoryId: string): void {
+    const element = this.host.nativeElement;
+    const row = Array.from(element.querySelectorAll<HTMLElement>('[data-memory-id]')).find(
+      (candidate) => candidate.dataset['memoryId'] === memoryId,
+    );
+    (row ?? element.querySelector<HTMLElement>('.memory-panel__footer'))?.focus();
+  }
 
   /** Ask "Delete this memory?" next to the bin button and emit only if the user agrees. */
   protected confirmDelete(event: Event, memory: Memory): void {
