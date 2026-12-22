@@ -17,6 +17,7 @@ Status: [x] done, [ ] todo, [~] in progress
     - [x] Memory Detail page (original content per format, summary, rename, copy, download, delete)
     - [x] Ask this memory + Save answer
     - [x] Global Search screen (replaces the chat)
+    - [x] Sidebar paging: "Showing X of Y", Show more, Try again for a failed first page or a failed next page
   - [~] Auth screens (dev server on port 4600): login and sign up pages (shared `AuthShell` layout), `AuthApi`, `AuthSession` (tokens + name in localStorage), `authGuard` / `guestGuard`, name asked at signup (shown in the header and greeting) and Log out in the header
     - [x] Auth interceptor: attaches the access token to backend requests and refreshes it on a 401 (needed once Home talks to the real backend)
 - [ ] **Phase 6** — Tests, CI, Docker Compose, deploy to free host, pgvector switch

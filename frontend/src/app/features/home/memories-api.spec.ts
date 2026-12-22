@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { Observable, firstValueFrom } from 'rxjs';
 
 import { Memory } from './memory';
+import { MemoryListResponse } from './memory-list-response';
 import { MemoriesApi } from './memories-api';
 import { createSampleMemories } from './sample-memories';
 
@@ -70,15 +71,17 @@ describe('MemoriesApi backend calls', () => {
 
   it('lists the memories from the backend, asking for the biggest page', () => {
     const memories = [textMemory('Mom phone 98765'), textMemory('Vet appointment')];
-    let result: Memory[] = [];
+    let result: MemoryListResponse | undefined;
 
-    service.listMemories().subscribe((list) => (result = list));
+    service.listMemories().subscribe((page) => (result = page));
 
     const request = backend.expectOne((req) => req.url === MEMORIES_URL);
     expect(request.request.method).toBe('GET');
     expect(request.request.params.get('limit')).toBe('100');
+    expect(request.request.params.get('offset')).toBe('0');
     request.flush({ items: memories, total: 2, limit: 100, offset: 0 });
-    expect(result).toEqual(memories);
+    expect(result?.items).toEqual(memories);
+    expect(result?.total).toBe(2);
   });
 
   it('gets one memory by id, and passes a 404 on', () => {

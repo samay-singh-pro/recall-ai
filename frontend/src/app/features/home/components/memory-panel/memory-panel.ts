@@ -2,18 +2,22 @@ import { formatDate } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
   LOCALE_ID,
   computed,
   inject,
+  effect,
   input,
   output,
+  viewChild,
 } from '@angular/core';
 import { ConfirmationService, MenuItem } from 'primeng/api';
-import { Button } from 'primeng/button';
+import { Button, ButtonDirective, ButtonIcon, ButtonLabel } from 'primeng/button';
 import { ConfirmPopup } from 'primeng/confirmpopup';
 import { Menu } from 'primeng/menu';
 import { Message } from 'primeng/message';
 import { Skeleton } from 'primeng/skeleton';
+import { Tooltip } from 'primeng/tooltip';
 
 import { Memory } from '../../memory';
 import { MEMORY_TYPE_ICONS } from '../../memory-type-display';
@@ -38,7 +42,17 @@ const MENU_TOKENS = {
  */
 @Component({
   selector: 'ra-memory-panel',
-  imports: [Button, ConfirmPopup, Menu, Message, Skeleton],
+  imports: [
+    Button,
+    ButtonDirective,
+    ButtonIcon,
+    ButtonLabel,
+    ConfirmPopup,
+    Menu,
+    Message,
+    Skeleton,
+    Tooltip,
+  ],
   providers: [ConfirmationService],
   templateUrl: './memory-panel.html',
   styleUrl: './memory-panel.scss',
@@ -47,13 +61,27 @@ const MENU_TOKENS = {
 export class MemoryPanel {
   private readonly locale = inject(LOCALE_ID);
   private readonly confirmationService = inject(ConfirmationService);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   readonly memories = input.required<Memory[]>();
   readonly isLoading = input(false);
   readonly hasError = input(false);
+  /** How many memories the user has in all, loaded or not. */
+  readonly total = input(0);
+  readonly isLoadingMore = input(false);
+  readonly loadMoreError = input(false);
   readonly openMemory = output<Memory>();
   readonly deleteMemory = output<Memory>();
+  readonly loadMore = output<void>();
+  readonly retry = output<void>();
 
+  private readonly menu = viewChild(Menu);
+  // True from a press on "Show more" until its page arrives; see the effect below.
+  private hasFocusOnShowMore = false;
+
+  /** The total shown, never smaller than the rows on screen. */
+  protected readonly shownTotal = computed(() => Math.max(this.total(), this.memories().length));
+  protected readonly canLoadMore = computed(() => this.memories().length < this.total());
   protected readonly skeletonRows = SKELETON_ROWS;
   protected readonly menuTokens = MENU_TOKENS;
   protected readonly menuGroups = computed<MenuItem[]>(() =>
@@ -77,6 +105,31 @@ export class MemoryPanel {
       })),
     })),
   );
+
+  constructor() {
+    // The button stays in place while it loads (aria-disabled, not disabled), so it keeps focus.
+    // On the last page it goes away, so focus moves to the list instead of falling to the page.
+    effect(() => {
+      if (this.isLoadingMore()) return;
+      if (!this.canLoadMore() && this.hasFocusOnShowMore) {
+        this.menu()?.listViewChild()?.nativeElement.focus();
+      }
+      this.hasFocusOnShowMore = false;
+    });
+  }
+
+  /** Ask for the next page, unless one is already on its way. */
+  protected showMore(): void {
+    if (this.isLoadingMore()) return;
+    this.hasFocusOnShowMore = true;
+    this.loadMore.emit();
+  }
+
+  /** "Try again" under a failed page: its message disappears, so focus goes to "Show more". */
+  protected retryMore(): void {
+    this.showMore();
+    this.host.nativeElement.querySelector<HTMLElement>('.memory-panel__more')?.focus();
+  }
 
   /** Ask "Delete this memory?" next to the bin button and emit only if the user agrees. */
   protected confirmDelete(event: Event, memory: Memory): void {

@@ -35,6 +35,11 @@
       [memories]="library.memories()"
       [isLoading]="library.isFirstLoad()"
       [hasError]="library.hasError()"
+      [total]="library.total()"
+      [isLoadingMore]="library.isLoadingMore()"
+      [loadMoreError]="library.loadMoreError()"
+      (loadMore)="library.loadMore()"
+      (retry)="library.retry()"
       (openMemory)="openMemory($event)"
       (deleteMemory)="deleteMemory($event)"
     />

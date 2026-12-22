@@ -97,7 +97,7 @@ export class HomePage {
       .subscribe({
         next: () => {
           this.messageService.add({ severity: 'success', summary: 'Memory deleted' });
-          this.library.reload();
+          this.library.reload(memory.id);
           // Its page is gone, so leave it if it's the one on screen.
           if (this.router.url === `/home/memories/${memory.id}`) {
             void this.router.navigateByUrl('/home', { replaceUrl: true });
