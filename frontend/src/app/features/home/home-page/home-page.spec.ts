@@ -35,7 +35,9 @@ describe('HomePage', () => {
 
   beforeEach(async () => {
     memoriesApi = {
-      listMemories: vi.fn().mockReturnValue(of([SAVED_MEMORY])),
+      listMemories: vi
+        .fn()
+        .mockReturnValue(of({ items: [SAVED_MEMORY], total: 1, limit: 100, offset: 0 })),
       getMemory: vi.fn().mockReturnValue(of(SAVED_MEMORY)),
       searchMemories: vi.fn().mockReturnValue(of({ answer: null, memories: [SAVED_MEMORY] })),
       deleteMemory: vi.fn().mockReturnValue(of(undefined)),

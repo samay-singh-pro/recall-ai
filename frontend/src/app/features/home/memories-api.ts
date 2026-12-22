@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable, delay, map, of, switchMap, tap, throwError, timer } from 'rxjs';
+import { Observable, delay, of, switchMap, tap, throwError, timer } from 'rxjs';
 
 import { API_BASE_URL } from '../../core/config/api-config';
 import { Memory } from './memory';
@@ -11,7 +11,7 @@ import { MemoryUpdate } from './memory-update';
 import { SearchAnswer, SearchResult } from './search-result';
 
 const MEMORIES_URL = `${API_BASE_URL}/memories`;
-// The backend allows at most 100 per page; paging in the UI comes later.
+// The backend allows at most 100 per page.
 const LIST_LIMIT = 100;
 
 // Pretend network delays so loading states are visible before the backend exists.
@@ -102,12 +102,11 @@ export class MemoriesApi {
       .pipe(tap(() => (this.memories = this.memories.filter((memory) => memory.id !== memoryId))));
   }
 
-  /** List memories newest first (the first 100 for now). */
-  listMemories(): Observable<Memory[]> {
-    return this.http.get<MemoryListResponse>(MEMORIES_URL, { params: { limit: LIST_LIMIT } }).pipe(
-      map((page) => page.items),
-      tap((memories) => (this.memories = memories)),
-    );
+  /** One page of memories, newest first, starting after the first `offset` memories. */
+  listMemories(offset = 0): Observable<MemoryListResponse> {
+    return this.http
+      .get<MemoryListResponse>(MEMORIES_URL, { params: { limit: LIST_LIMIT, offset } })
+      .pipe(tap((page) => (this.memories = mergeById(this.memories, page.items, offset))));
   }
 
   /** Get one memory; fails with a 404 when it doesn't exist or isn't the user's. */
@@ -188,6 +187,16 @@ export class MemoriesApi {
   }
 
   // The backend will own titles, type detection and file storage; this mimics them for now.
+}
+
+/**
+ * Add a loaded page to the known memories, each id once (the loaded copy wins). The first page
+ * is the newest, so it goes in front; later pages are older, so they go at the end.
+ */
+function mergeById(known: Memory[], loaded: Memory[], offset: number): Memory[] {
+  const loadedIds = new Set(loaded.map((memory) => memory.id));
+  const others = known.filter((memory) => !loadedIds.has(memory.id));
+  return offset === 0 ? [...loaded, ...others] : [...others, ...loaded];
 }
 
 /** The words of a question that say what it's about, with rough word endings removed. */

@@ -283,7 +283,7 @@ export class MemoryDetail {
       .subscribe({
         next: () => {
           this.messageService.add({ severity: 'success', summary: 'Memory deleted' });
-          this.library.reload();
+          this.library.reload(memory.id);
           // Replace this page in the history so Back can't return to a deleted memory.
           void this.router.navigateByUrl('/home', { replaceUrl: true });
         },

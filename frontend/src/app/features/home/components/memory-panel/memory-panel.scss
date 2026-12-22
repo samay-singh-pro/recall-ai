@@ -29,6 +29,33 @@
   }
 }
 
+.memory-panel__error {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+.memory-panel__footer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem;
+}
+
+.memory-panel__count {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--p-text-muted-color);
+}
+
+// While loading the button looks busy but stays focusable, so it must not look pressable.
+.memory-panel__more[aria-disabled='true'] {
+  cursor: progress;
+  opacity: 0.7;
+}
+
 .memory-panel__row {
   display: flex;
   align-items: center;
@@ -42,7 +69,7 @@
   }
 }
 
-// Long titles are cut with "…"; the full title shows on hover.
+// Long titles are cut with "…"; the full title shows in a tooltip on hover or keyboard focus.
 .memory-panel__row-title {
   flex: 1;
   min-width: 0;
