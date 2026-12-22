@@ -35,8 +35,14 @@
       [memories]="library.memories()"
       [isLoading]="library.isFirstLoad()"
       [hasError]="library.hasError()"
+      [total]="library.total()"
+      [hasMore]="library.hasMore()"
+      [isLoadingMore]="library.isLoadingMore()"
+      [hasLoadMoreError]="library.loadMoreError()"
       (openMemory)="openMemory($event)"
       (deleteMemory)="deleteMemory($event)"
+      (loadMore)="library.loadMore()"
+      (retry)="library.retry()"
     />
   </div>
 </ng-template>

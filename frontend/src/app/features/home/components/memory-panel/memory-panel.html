@@ -6,7 +6,16 @@
       }
     </div>
   } @else if (hasError()) {
-    <p-message severity="error" size="small">Couldn't load your memories.</p-message>
+    <div class="memory-panel__error">
+      <p-message severity="error" size="small">Couldn't load your memories.</p-message>
+      <p-button
+        label="Try again"
+        icon="pi pi-refresh"
+        size="small"
+        [rounded]="true"
+        (onClick)="retry.emit()"
+      />
+    </div>
   } @else if (menuGroups().length === 0) {
     <div class="memory-panel__empty">
       <i class="pi pi-inbox" aria-hidden="true"></i>
@@ -15,7 +24,12 @@
   } @else {
     <p-menu [model]="menuGroups()" [dt]="menuTokens">
       <ng-template #item let-item>
-        <div class="memory-panel__row" [title]="item.label">
+        <div
+          class="memory-panel__row"
+          tabindex="-1"
+          [attr.data-memory-id]="item.id"
+          [title]="item.label"
+        >
           <i [class]="item.icon" aria-hidden="true"></i>
           <span class="memory-panel__row-title">{{ item.label }}</span>
           @if (item.state.fileCount > 0) {
@@ -37,6 +51,39 @@
         </div>
       </ng-template>
     </p-menu>
+
+    <div class="memory-panel__footer" tabindex="-1">
+      <p class="memory-panel__count">Showing {{ memories().length }} of {{ total() }}</p>
+      @if (hasMore()) {
+        <p-button
+          label="Show more"
+          icon="pi pi-angle-down"
+          size="small"
+          severity="secondary"
+          [rounded]="true"
+          [loading]="isLoadingMore()"
+          [disabled]="isLoadingMore()"
+          [attr.aria-busy]="isLoadingMore()"
+          (onClick)="requestMore()"
+        />
+      }
+      <!-- The live region stays in the page so the text is announced when it appears. -->
+      <p class="memory-panel__status" role="status" aria-live="polite">
+        @if (isLoadingMore()) {
+          Loading more memories…
+        }
+      </p>
+      @if (hasLoadMoreError()) {
+        <p-message severity="error" size="small">Couldn't load more memories.</p-message>
+        <p-button
+          label="Try again"
+          icon="pi pi-refresh"
+          size="small"
+          [text]="true"
+          (onClick)="requestMore()"
+        />
+      }
+    </div>
   }
 </nav>
 

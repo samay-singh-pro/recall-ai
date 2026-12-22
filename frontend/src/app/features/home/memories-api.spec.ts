@@ -72,7 +72,7 @@ describe('MemoriesApi backend calls', () => {
     const memories = [textMemory('Mom phone 98765'), textMemory('Vet appointment')];
     let result: Memory[] = [];
 
-    service.listMemories().subscribe((list) => (result = list));
+    service.listMemories().subscribe((page) => (result = page.items));
 
     const request = backend.expectOne((req) => req.url === MEMORIES_URL);
     expect(request.request.method).toBe('GET');

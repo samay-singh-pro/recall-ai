@@ -29,6 +29,33 @@
   }
 }
 
+.memory-panel__error {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.75rem;
+}
+
+.memory-panel__footer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  font-size: 0.8125rem;
+  color: var(--p-text-muted-color);
+
+  p {
+    margin: 0;
+  }
+
+  // Focus is moved here only when the new rows can't be found; it needs no outline.
+  &:focus {
+    outline: none;
+  }
+}
+
 .memory-panel__row {
   display: flex;
   align-items: center;
